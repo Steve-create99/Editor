@@ -43,3 +43,10 @@ These sites block downloads from cloud servers ("Sign in to confirm you're not a
 2. Upload the file into this folder as `cookies.txt` (it is git-ignored, so it never goes to GitHub).
 3. `scripts/download.sh <url>` picks it up automatically.
 Tip: use a spare account, since cookies give access to that account.
+
+## Instagram skills
+`.claude/skills/ig-*` are the 13 Instagram skills from
+[Jakeschincariol/instagram-agent-skill](https://github.com/Jakeschincariol/instagram-agent-skill) (MIT licence).
+Open a Claude Code session in this repo and they load automatically: `/ig-reel`, `/ig-caption`, `/ig-viral`,
+`/ig-repurpose`, `/ig-carousel`, `/ig-story`, `/ig-plan`, `/ig-profile`, `/ig-audit`, `/ig-comment`, `/ig-reply`,
+`/ig-dm`, `/ig-human`. Fill in `templates/voice.md` with your own voice so scripts sound like you.
