@@ -1,0 +1,15 @@
+.venv/
+node_modules/
+Editor-studio.zip
+input/*
+downloads/*
+exports/*
+transcripts/*
+projects/*
+!*/.gitkeep
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
