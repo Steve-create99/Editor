@@ -36,3 +36,10 @@ Render a motion project: `cd motion/<name> && npx hyperframes render -o ../../ex
 - No GPU here: Whisper runs on CPU. `small` is a good speed/accuracy balance; `large-v3` is most accurate but slow.
 - Network: Whisper/Hugging Face hosts are allowed. YouTube and other video sites are **not** allowed yet, so
   `yt-dlp` will be blocked until network access is widened in the environment settings.
+
+## Downloading from YouTube / Vimeo
+These sites block downloads from cloud servers ("Sign in to confirm you're not a bot").
+1. In your browser, install a "Get cookies.txt LOCALLY" extension and export cookies while logged in to the site.
+2. Upload the file into this folder as `cookies.txt` (it is git-ignored, so it never goes to GitHub).
+3. `scripts/download.sh <url>` picks it up automatically.
+Tip: use a spare account, since cookies give access to that account.

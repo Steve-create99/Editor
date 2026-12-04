@@ -3,7 +3,7 @@
 E="${EDITOR_DIR:-/home/user/Editor}"; mkdir -p "$E" && cd "$E" || exit 0
 mkdir -p input downloads transcripts projects motion exports scripts assets/{music,sfx,fonts,images}
 [ -x .venv/bin/python ] || python3 -m venv .venv
-.venv/bin/pip install -q -U pip openai-whisper faster-whisper yt-dlp moviepy pydub ffmpeg-python opencv-python-headless scenedetect pillow numpy srt "av<16" || true
+.venv/bin/pip install -q -U pip openai-whisper faster-whisper "yt-dlp[default]" moviepy pydub ffmpeg-python opencv-python-headless scenedetect pillow numpy srt "av<16" || true
 [ -f package.json ] || { npm init -y >/dev/null; npm install -s hyperframes || true; }
 [ -d motion/starter ] || (cd motion && npx hyperframes init starter --example=blank --non-interactive --skip-skills >/dev/null 2>&1) || true
 cat > scripts/transcribe.py <<'EOF'
@@ -32,8 +32,10 @@ EOF
 cat > scripts/download.sh <<'EOF'
 #!/usr/bin/env bash
 # Download best-quality MP4 + auto subs into downloads/.  Usage: scripts/download.sh <url> [yt-dlp args]
-cd "$(dirname "$0")/.." && .venv/bin/yt-dlp -f "bv*+ba/b" --merge-output-format mp4 -o "downloads/%(title).80s [%(id)s].%(ext)s" \
-  --write-auto-subs --sub-langs "en.*" --convert-subs srt "$@"
+# YouTube/Vimeo block cloud servers: export your browser cookies to cookies.txt in this folder (never committed).
+cd "$(dirname "$0")/.." && c=(); [ -f cookies.txt ] && c=(--cookies cookies.txt)
+.venv/bin/yt-dlp "${c[@]}" --js-runtimes node -f "bv*+ba/b" --merge-output-format mp4 \
+  -o "downloads/%(title).80s [%(id)s].%(ext)s" --write-auto-subs --sub-langs "en.*" --convert-subs srt "$@"
 EOF
 cat > scripts/burn_subs.sh <<'EOF'
 #!/usr/bin/env bash
