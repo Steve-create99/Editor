@@ -12,6 +12,7 @@ import cv2, numpy as np
 RAW, DET, REF, OUT = sys.argv[1:5]
 NO_FOCUS = "--no-focus" in sys.argv
 LOCK = "--lock" in sys.argv
+AUDIO = sys.argv[sys.argv.index("--audio") + 1] if "--audio" in sys.argv else None
 PREVIEW = int(sys.argv[sys.argv.index("--preview") + 1]) if "--preview" in sys.argv else 0
 OW, OH, FPS = 1080, 1920, 30
 
@@ -208,7 +209,7 @@ if PREVIEW:
 else:
     ff = subprocess.Popen(
         ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
-         "-i", RAW, "-map", "0:v", "-map", "1:a", "-vf", grade, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+         "-i", AUDIO or RAW, "-map", "0:v", "-map", "1:a", "-vf", grade, *([] if AUDIO else ["-af", "loudnorm=I=-14:TP=-1.5:LRA=11"]),
          "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
          "-shortest", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
 for n in frames_to_do:

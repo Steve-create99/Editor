@@ -17,3 +17,5 @@ cookies.txt
 **/.hyperframes/
 *.pt
 projects/*/stab.mp4
+models/
+*.pth
