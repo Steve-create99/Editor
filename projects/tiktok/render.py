@@ -10,6 +10,7 @@ import csv, math, subprocess, sys
 import cv2, numpy as np
 
 RAW, DET, REF, OUT = sys.argv[1:5]
+NO_FOCUS = "--no-focus" in sys.argv
 PREVIEW = int(sys.argv[sys.argv.index("--preview") + 1]) if "--preview" in sys.argv else 0
 OW, OH, FPS = 1080, 1920, 30
 
@@ -183,20 +184,23 @@ else:
 for n in frames_to_do:
     M = build(n, zs[n], cxs[n], cys[n])
     out = cv2.warpAffine(frames[n], M, (OW, OH), flags=cv2.INTER_LANCZOS4 | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
-    mk = cv2.resize(masks[n].astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
-    mk = cv2.warpAffine(mk, M, (OW, OH), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
-    hard = (mk > 0.5).astype(np.uint8)
-    mk = cv2.dilate(hard, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))).astype(np.float32)
-    alpha = cv2.GaussianBlur(mk, (0, 0), 14)[..., None]
-    # background blur with the person cut out first, so no halo bleeds from the subject
-    keep = 1.0 - cv2.dilate(hard, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))).astype(np.float32)
-    num = cv2.GaussianBlur(out.astype(np.float32) * keep[..., None], (0, 0), 5.5)
-    den = cv2.GaussianBlur(keep, (0, 0), 5.5)[..., None]
-    bg = np.where(den > 0.02, num / np.maximum(den, 1e-3), cv2.GaussianBlur(out, (0, 0), 5.5).astype(np.float32))
-    # extra detail on the subject only
-    of = out.astype(np.float32)
-    fg = of + 0.7 * (of - cv2.GaussianBlur(of, (0, 0), 1.4))
-    out = np.clip(fg * alpha + bg * (1 - alpha), 0, 255).astype(np.uint8)
+    if NO_FOCUS:
+        pass
+    else:
+      mk = cv2.resize(masks[n].astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+      mk = cv2.warpAffine(mk, M, (OW, OH), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+      hard = (mk > 0.5).astype(np.uint8)
+      mk = cv2.dilate(hard, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))).astype(np.float32)
+      alpha = cv2.GaussianBlur(mk, (0, 0), 14)[..., None]
+      # background blur with the person cut out first, so no halo bleeds from the subject
+      keep = 1.0 - cv2.dilate(hard, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))).astype(np.float32)
+      num = cv2.GaussianBlur(out.astype(np.float32) * keep[..., None], (0, 0), 5.5)
+      den = cv2.GaussianBlur(keep, (0, 0), 5.5)[..., None]
+      bg = np.where(den > 0.02, num / np.maximum(den, 1e-3), cv2.GaussianBlur(out, (0, 0), 5.5).astype(np.float32))
+      # extra detail on the subject only
+      of = out.astype(np.float32)
+      fg = of + 0.7 * (of - cv2.GaussianBlur(of, (0, 0), 1.4))
+      out = np.clip(fg * alpha + bg * (1 - alpha), 0, 255).astype(np.uint8)
     if PREVIEW:
         tiles.append(cv2.resize(out, (270, 480)))
     else:
