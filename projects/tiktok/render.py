@@ -11,6 +11,7 @@ import cv2, numpy as np
 
 RAW, DET, REF, OUT = sys.argv[1:5]
 NO_FOCUS = "--no-focus" in sys.argv
+LOCK = "--lock" in sys.argv
 PREVIEW = int(sys.argv[sys.argv.index("--preview") + 1]) if "--preview" in sys.argv else 0
 OW, OH, FPS = 1080, 1920, 30
 
@@ -119,6 +120,34 @@ cap_fit = np.clip(0.86 / np.maximum(sub_h, 0.3), 1.0, 1.32)
 frame_zoom = gsmooth(minfilter(np.minimum(want, cap_fit), 0.6), 0.6)
 # vertical: centre on the body, nudged so there is headroom above
 track_y = gsmooth((stop + sbot) / 2 - 0.03 * H, 0.5)
+# ---------- CapCut-style AI body lock: torso held in place, body held at a constant size ----------
+lock_w = np.zeros(N)
+if LOCK:
+    kp = np.load("pose.npz")["kp"][:N]
+    vis = (kp[:, 5, 2] > .5) & (kp[:, 6, 2] > .5) & (kp[:, 11, 2] > .5) & (kp[:, 12, 2] > .5)
+    shx, shy = (kp[:, 5, 0] + kp[:, 6, 0]) / 2 * W, (kp[:, 5, 1] + kp[:, 6, 1]) / 2 * H
+    hpx, hpy = (kp[:, 11, 0] + kp[:, 12, 0]) / 2 * W, (kp[:, 11, 1] + kp[:, 12, 1]) / 2 * H
+    tx, ty, tl = np.zeros(N), np.zeros(N), np.zeros(N)
+    for n in range(N):
+        S = stab_matrix(n)
+        a = S @ np.array([shx[n], shy[n], 1.0]); b = S @ np.array([hpx[n], hpy[n], 1.0])
+        tx[n], ty[n] = (a + b) / 2; tl[n] = np.hypot(*(a - b))
+    # fill gaps (torso not seen) with the nearest seen value before smoothing
+    idx = np.where(vis)[0]
+    for arr in (tx, ty, tl):
+        arr[:] = np.interp(np.arange(N), idx, arr[idx])
+    lock_x = gsmooth(tx, 0.08)                      # tight lock on the torso
+    lock_y = gsmooth(ty, 0.10)
+    L = gsmooth(tl, 0.30)                           # torso length -> body size
+    lock_z = np.clip(0.20 * H / np.maximum(L, 1), 1.0, 1.42)   # full body ~72% of frame height
+    lock_cy = lock_y + (0.5 - 0.485) * (H / lock_z)  # torso just above centre, head room on top
+    lock_w = np.clip(gsmooth(vis.astype(float), 0.35), 0, 1)
+    lock_w[t < 3.8] = 0
+    lock_w = gsmooth(lock_w, 0.3)
+    track_x = track_x * (1 - lock_w) + lock_x * lock_w
+    track_y = track_y * (1 - lock_w) + lock_cy * lock_w
+    frame_zoom = frame_zoom * (1 - lock_w) + lock_z * lock_w
+
 zoom = np.zeros(N); roll = np.zeros(N)
 for n in range(N):
     tt = t[n]
@@ -154,7 +183,7 @@ def inside(M):
 
 cxs, cys, zs = np.zeros(N), np.zeros(N), np.zeros(N)
 for n in range(N):
-    z = zoom[n]; cx = track_x[n]; cy = track_y[n] if t[n] > 4.5 else H / 2 + 0.25 * (track_y[n] - H / 2)
+    z = zoom[n]; cx = track_x[n]; cy = track_y[n] if (t[n] > 4.5 or lock_w[n] > 0.5) else H / 2 + 0.25 * (track_y[n] - H / 2)
     for _ in range(80):
         if inside(build(n, z, cx, cy)):
             break
@@ -162,7 +191,8 @@ for n in range(N):
         z *= 1.01
     cxs[n], cys[n], zs[n] = cx, cy, z
 # smooth the solved camera once more so clamps never cause a jolt, then guarantee coverage
-cxs, cys, zs = gsmooth(cxs, 0.25), gsmooth(cys, 0.25), gsmooth(zs, 0.25)
+sm = 0.06 if LOCK else 0.25
+cxs, cys, zs = gsmooth(cxs, sm), gsmooth(cys, sm), gsmooth(zs, sm)
 for n in range(N):
     while not inside(build(n, zs[n], cxs[n], cys[n])):
         zs[n] *= 1.005
