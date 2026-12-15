@@ -15,3 +15,5 @@ projects/*
 *.mp3
 cookies.txt
 **/.hyperframes/
+*.pt
+projects/*/stab.mp4
