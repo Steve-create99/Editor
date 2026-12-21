@@ -1,0 +1,21 @@
+# (source, source_start_s, output_seconds, speed, label)
+SEGS = [
+    ("a",   2.4, 2.0, 1.5,  "walk in"),
+    ("b",  10.0, 4.0, 1.4,  "bench dips"),
+    ("a",   8.0, 4.0, 1.3,  "push-ups"),
+    ("b",  33.0, 3.5, 1.3,  "push-ups (day)"),
+    ("a",  23.0, 3.5, 1.25, "side push-ups"),
+    ("a",  31.0, 3.5, 1.25, "mountain climbers"),
+    ("a",  39.0, 4.0, 1.3,  "bicycle crunches"),
+    ("b",  53.0, 3.5, 1.6,  "cat-cow"),
+    ("a",  70.0, 3.5, 1.4,  "side bends"),
+    ("b",  92.0, 3.0, 1.6,  "side bends (day)"),
+    ("a",  83.0, 4.0, 1.4,  "arm circles"),
+    ("b",  77.0, 3.0, 1.75, "overhead stretch"),
+    ("a",  95.0, 3.0, 1.75, "lunge stretch"),
+    ("b", 108.0, 3.0, 1.75, "lunge stretch (day)"),
+    ("a", 110.0, 3.0, 1.75, "arm stretch"),
+    ("b", 122.0, 3.0, 1.75, "seated stretch"),
+    ("b", 144.0, 3.0, 1.25, "push-ups finisher (day)"),
+    ("a", 137.0, 5.0, 0.8,  "push-ups finisher (slow-mo)"),
+]
