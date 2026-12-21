@@ -5,7 +5,7 @@ import sys, os, subprocess, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from ultralytics import YOLO
-OUT = sys.argv[1]; PREVIEW = "--preview" in sys.argv
+OUT = sys.argv[1]; PREVIEW = "--preview" in sys.argv; NO_TEXT = "--no-text" in sys.argv
 SRC = {"a": "../../input/workout/a.mp4", "b": "../../input/workout/b.mp4"}
 W, H = 720, 1280; OW, OH = 1080, 1920; FPS = 30; SFPS = 60000 / 1001
 DENOISE = {"a": "hqdn3d=5:4:6:5", "b": "hqdn3d=2.5:2:3:2.5"}
@@ -137,7 +137,7 @@ for t0, t1, src, s0, speed, label, pulse in plan:
             d = tg[kk] - ft
             if 0 <= d < 0.2:
                 out = cv2.addWeighted(out, 1 - 0.75 * (1 - d / 0.2), np.full_like(out, 255), 0.75 * (1 - d / 0.2), 0)
-        out = overlay(out, tg[kk])
+        if not NO_TEXT: out = overlay(out, tg[kk])
         if PREVIEW:
             if kk == min(n_out - 1, 6): tiles.append(cv2.resize(out, (180, 320)))
         else: ff.stdin.write(out.tobytes())
